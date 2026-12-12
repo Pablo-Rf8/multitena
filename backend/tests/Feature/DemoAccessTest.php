@@ -55,7 +55,7 @@ class DemoAccessTest extends TestCase
             'company_id' => $demo->id,
             'demo_user_id' => $demoAdmin->id,
         ]]);
-        $this->post(route('demo.exit'))->assertRedirect(route('companies.show', $demo));
+        $this->post(route('demo.exit'))->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($superAdmin);
         $this->get(route('dashboard'))->assertOk()->assertDontSee('Modo DEMO');
     }

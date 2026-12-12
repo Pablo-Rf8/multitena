@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Audit;
+use App\Services\WebSessionStarter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -46,7 +47,7 @@ class BranchController extends Controller
         $company = $request->user()->company;
         $branch = $company->branches()->findOrFail($branch);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('branches', 'name')->where('company_id', $company->id)->ignore($branch->id), ...($branch->is_central ? [Rule::in([__('Central')])] : [])],
+            'name' => ['required', 'string', 'max:120', Rule::unique('branches', 'name')->where('company_id', $company->id)->ignore($branch->id), ...($branch->is_central ? [Rule::in([$branch->name])] : [])],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
         ]);
@@ -56,15 +57,18 @@ class BranchController extends Controller
         return redirect()->route('dashboard')->with('status', __('Sucursal actualizada.'));
     }
 
-    public function status(Request $request, int $branch, Audit $audit): RedirectResponse
+    public function status(Request $request, int $branch, Audit $audit, WebSessionStarter $sessions): RedirectResponse
     {
         $branch = $request->user()->company->branches()->findOrFail($branch);
-        abort_if($branch->is_central, 422, 'La sucursal Central debe permanecer activa.');
+        abort_if($branch->is_central, 422, __('La sucursal Central debe permanecer activa.'));
         $data = $request->validate(['is_active' => ['required', Rule::in(['0', '1'])]]);
         if ($data['is_active'] === '0' && $branch->users()->where('role', 'company_admin')->where('is_active', true)->exists()) {
             return back()->withErrors(['branch' => __('Reasigná los administradores de empresa antes de suspender esta sucursal.')]);
         }
         $branch->update(['is_active' => $data['is_active'] === '1']);
+        if (! $branch->is_active) {
+            $sessions->revokeForUsers($branch->users()->pluck('id')->all(), 'branch_suspended');
+        }
         $audit->record($branch->is_active ? 'branch.activated' : 'branch.suspended', $branch, $branch->company_id);
 
         return redirect()->route('dashboard')->with('status', $branch->is_active ? __('Sucursal activada.') : __('Sucursal suspendida. Sus usuarios no podrán ingresar.'));

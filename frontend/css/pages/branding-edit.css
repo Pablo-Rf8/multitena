@@ -21,15 +21,16 @@
 .branding-colors label small { grid-column: 2; align-self: start; color: var(--muted); font-size: .64rem; }
 .branding-preview-card { background: #f7f8f8; }
 .branding-preview-card .eyebrow { margin: 0 0 8px; }
-.branding-preview { min-height: 270px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.branding-preview { min-height: 270px; padding: 15px; border: 1px solid var(--line); border-top: 4px solid var(--brand-secondary); border-radius: 12px; background: #fff; }
 .branding-preview-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; }
-.branding-preview-heading img, .branding-preview-placeholder { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--line); border-radius: 8px; object-fit: contain; background: #f7f8f8; color: var(--muted); font-size: .59rem; }
+.branding-preview-heading img, .branding-preview-placeholder { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--line); border-radius: 8px; object-fit: contain; background: #f7f8f8; color: var(--brand-primary); font-size: .59rem; }
 .branding-preview-heading img[hidden] { display: none; }
 .branding-preview-heading span { display: grid; gap: 1px; }
-.branding-preview-heading strong { font-size: .79rem; }
+.branding-preview-heading strong { color: var(--brand-secondary); font-size: .79rem; }
 .branding-preview-heading small { color: var(--muted); font-size: .65rem; }
-.branding-preview-link { padding: 6px 0; color: var(--muted); font-size: .72rem; }
-.branding-preview-link.active { color: var(--ink); font-weight: 650; }
+.branding-preview-link { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: .72rem; }
+.branding-preview-link.active { background: #f3f5f6; box-shadow: inset 3px 0 0 var(--brand-primary); color: var(--brand-primary); font-weight: 650; }
+.branding-preview-badge { display: inline-flex; align-items: center; margin-top: 14px; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--brand-accent) 26%, #fff); border: 1px solid var(--brand-accent); color: var(--brand-secondary); font-size: .68rem; font-weight: 600; }
 .branding-preview-card > .hint { margin: 12px 0 0; font-size: .72rem; }
 @media (max-width: 950px) { .branding-grid { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .branding-colors { grid-template-columns: 1fr; } }

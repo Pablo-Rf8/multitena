@@ -57,9 +57,13 @@ class ContactController extends Controller
 
     public function edit(Request $request, int $contact, CrmScope $scope): View
     {
+        $contact = $scope->contacts($request->user())->findOrFail($contact);
+
         return view('contacts.form', [
-            'contact' => $scope->contacts($request->user())->findOrFail($contact),
-            'branches' => $request->user()->company->branches()->where('is_active', true)->orderBy('name')->get(),
+            'contact' => $contact,
+            'branches' => $request->user()->company->branches()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $contact->branch_id))
+                ->orderBy('name')->get(),
         ]);
     }
 
@@ -82,12 +86,12 @@ class ContactController extends Controller
 
         return response()->streamDownload(function () use ($contacts): void {
             $stream = fopen('php://output', 'w');
-            fputcsv($stream, ['ID', __('Nombre'), __('Organización'), __('Correo'), __('Teléfono'), __('Estado'), __('Sucursal'), __('Origen'), 'Demo']);
+            fputcsv($stream, ['ID', __('Nombre'), __('Organización'), __('Correo'), __('Teléfono'), __('Estado'), __('Sucursal'), __('Origen'), 'Demo'], ',', '"', '');
             foreach ($contacts as $contact) {
                 fputcsv($stream, array_map(self::csvCell(...), [
                     $contact->id, $contact->name, $contact->organization, $contact->email, $contact->phone,
                     $contact->status, $contact->branch->name, $contact->source, $contact->is_demo ? __('Sí') : __('No'),
-                ]));
+                ]), ',', '"', '');
             }
             fclose($stream);
         }, 'contactos.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

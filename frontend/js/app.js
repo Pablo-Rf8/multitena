@@ -23,9 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const action = submitter?.textContent?.trim() || submitter?.value || 'Confirmar';
+            const defaultAction = accept?.dataset.defaultLabel || accept?.textContent?.trim() || 'Confirmar';
+            if (accept && !accept.dataset.defaultLabel) accept.dataset.defaultLabel = defaultAction;
+            const action = submitter?.textContent?.trim() || submitter?.value || defaultAction;
             const isDanger = submitter?.classList.contains('button-danger')
-                || /suspender|rechazar|revocar|eliminar|finalizar/i.test(action);
+                || /suspender|rechazar|revocar|eliminar|finalizar|suspend|reject|revoke|delete|end/i.test(action);
             dialog.querySelector('[data-confirm-title]').textContent = action;
             dialog.querySelector('[data-confirm-message]').textContent = message;
             accept.textContent = action;
@@ -64,21 +66,27 @@ document.addEventListener('DOMContentLoaded', () => {
         try { submission.form.requestSubmit(submission.submitter || undefined); }
         finally { approvedForm = null; }
     });
+    window.addEventListener('pageshow', () => {
+        document.body.classList.remove('is-loading');
+        document.querySelectorAll('[aria-disabled="true"]').forEach(el => el.removeAttribute('aria-disabled'));
+    });
 });
 
 
 document.addEventListener('DOMContentLoaded', () => {
-    const open = document.querySelector('[data-sidebar-open]');
+    const opens = document.querySelectorAll('[data-sidebar-open]');
+    let activeOpen = opens[0];
     const close = () => {
         document.body.classList.remove('sidebar-open');
-        open?.setAttribute('aria-expanded', 'false');
-        open?.focus();
+        opens.forEach(button => button.setAttribute('aria-expanded', 'false'));
+        activeOpen?.focus();
     };
-    open?.addEventListener('click', () => {
+    opens.forEach(open => open.addEventListener('click', () => {
+        activeOpen = open;
         document.body.classList.add('sidebar-open');
-        open.setAttribute('aria-expanded', 'true');
+        opens.forEach(button => button.setAttribute('aria-expanded', 'true'));
         document.querySelector('[data-sidebar-close]')?.focus();
-    });
+    }));
     document.querySelectorAll('[data-sidebar-close]').forEach(button => button.addEventListener('click', close));
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) close();
@@ -109,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     triggers.forEach(trigger => trigger.addEventListener('click', () => {
         activeTrigger = trigger;
         document.body.classList.remove('sidebar-open');
-        document.querySelector('[data-sidebar-open]')?.setAttribute('aria-expanded', 'false');
+        document.querySelectorAll('[data-sidebar-open]').forEach(button => button.setAttribute('aria-expanded', 'false'));
         showMenu();
         dialog.showModal();
     }));
@@ -125,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dialog.addEventListener('close', () => {
         passwordForm?.reset();
         showMenu();
-        const focusTarget = window.matchMedia('(max-width: 760px)').matches
+        const focusTarget = window.matchMedia('(max-width: 760px)').matches && activeTrigger.closest('.sidebar')
             ? document.querySelector('[data-sidebar-open]') : activeTrigger;
         focusTarget?.focus();
     });
@@ -149,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 document.addEventListener('DOMContentLoaded', () => {
-    const pickers = document.querySelectorAll('[data-language-picker]');
+    const pickers = document.querySelectorAll('[data-language-picker], [data-popover-picker]');
     document.addEventListener('click', event => {
         pickers.forEach(picker => {
             if (picker.open && !picker.contains(event.target)) picker.open = false;

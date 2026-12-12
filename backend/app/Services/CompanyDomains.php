@@ -16,7 +16,7 @@ class CompanyDomains
         ))));
         foreach ($domains as $domain) {
             if (! filter_var('usuario@'.$domain, FILTER_VALIDATE_EMAIL) || str_contains($domain, '@')) {
-                throw ValidationException::withMessages(['email_domains' => 'Ingresá dominios válidos, separados por coma.']);
+                throw ValidationException::withMessages(['email_domains' => __('Ingresá dominios válidos, separados por coma.')]);
             }
         }
         return $domains;
@@ -26,7 +26,7 @@ class CompanyDomains
     {
         foreach ($domains as $domain) {
             if (CompanySetting::where('company_id', '!=', $companyId ?? 0)->whereJsonContains('email_domains', $domain)->exists()) {
-                throw ValidationException::withMessages(['email_domains' => 'El dominio '.$domain.' ya pertenece a otra empresa.']);
+                throw ValidationException::withMessages(['email_domains' => __('El dominio :domain ya pertenece a otra empresa.', ['domain' => $domain])]);
             }
         }
     }

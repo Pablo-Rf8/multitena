@@ -9,3 +9,12 @@
 .settings-field input, .settings-field select { width: 100%; min-height: 43px; font-weight: 400; }
 .settings-actions { margin-top: 26px; }
 @media (max-width: 760px) { .settings-fields { grid-template-columns: 1fr; } .settings-field-wide { grid-column: auto; } }
+.choice-list { display: grid; max-width: 700px; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+.panel .settings-form .choice-row { display: flex; align-items: center; justify-content: flex-start; gap: 11px; min-height: 42px; padding: 10px 1px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: .82rem; cursor: pointer; }
+.panel .settings-form .choice-row input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--brand-primary); }
+.choice-row span { display: grid; gap: 2px; }
+.choice-row small { color: var(--muted); }
+.plain-fieldset { max-width: 700px; margin: 30px 0 0; padding: 0; border: 0; }
+.plain-fieldset legend { font-size: .88rem; font-weight: 650; }
+.plain-fieldset p { margin: 5px 0 10px; font-size: .75rem; }
+@media (max-width: 760px) { .choice-list { grid-template-columns: 1fr; } }

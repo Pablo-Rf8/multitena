@@ -12,7 +12,7 @@
             <label for="name">{{ __('Nombre') }}<input id="name" name="name" value="{{ old('name') }}" required></label>
             <label for="email">{{ __('Correo') }}<input id="email" type="email" name="email" value="{{ old('email') }}" required></label>
             <label for="phone">{{ __('Teléfono (opcional)') }}<input id="phone" type="tel" name="phone" maxlength="40" autocomplete="tel" value="{{ old('phone') }}"></label>
-            <label for="branch_id">{{ __('Sucursal') }}<select id="branch_id" name="branch_id">@foreach($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
+            <label for="branch_id">{{ __('Sucursal') }}<select id="branch_id" name="branch_id">@foreach($branches as $branch)<option value="{{ $branch->id }}" @selected(old('branch_id') == $branch->id)>{{ $branch->name }}</option>@endforeach</select></label>
             <label for="password">{{ __('Contraseña temporal') }}<input id="password" type="password" name="password" minlength="12" required></label>
             <label for="password_confirmation">{{ __('Confirmar contraseña') }}<input id="password_confirmation" type="password" name="password_confirmation" minlength="12" required></label>
         </div>

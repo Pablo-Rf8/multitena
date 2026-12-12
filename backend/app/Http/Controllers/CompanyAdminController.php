@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Services\Audit;
+use App\Services\WebSessionStarter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,7 @@ class CompanyAdminController extends Controller
         return redirect()->route('companies.show', $company)->with('status', __('Administrador actualizado.'));
     }
 
-    public function status(Request $request, Company $company, int $user, Audit $audit): RedirectResponse
+    public function status(Request $request, Company $company, int $user, Audit $audit, WebSessionStarter $sessions): RedirectResponse
     {
         $user = $company->users()->where('role', 'company_admin')->findOrFail($user);
         $data = $request->validate(['is_active' => ['required', Rule::in(['0', '1'])]]);
@@ -59,6 +60,9 @@ class CompanyAdminController extends Controller
             return back()->withErrors(['administrator' => __('La empresa necesita al menos un administrador activo.')]);
         }
         $user->update(['is_active' => $data['is_active'] === '1']);
+        if (! $user->is_active) {
+            $sessions->revokeForUsers([$user->id], 'account_suspended');
+        }
         $audit->record($user->is_active ? 'user.activated' : 'user.suspended', $user, $company->id, ['email' => $user->email]);
 
         return redirect()->route('companies.show', $company)->with('status', $user->is_active ? __('Administrador activado.') : __('Administrador suspendido.'));

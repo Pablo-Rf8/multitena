@@ -54,7 +54,7 @@ class WorkforceController extends Controller
     public function create(Request $request): View
     {
         abort_unless($request->user()->role === 'super_admin', 403);
-        return view('workforce.create', ['companies' => Company::orderBy('name')->get()]);
+        return view('workforce.create', ['companies' => Company::where('is_active', true)->orderBy('name')->get()]);
     }
 
     public function createForCompany(Request $request): View
@@ -108,24 +108,29 @@ class WorkforceController extends Controller
         $company = Company::findOrFail($data['company_id']);
         $settings = CompanySetting::firstOrCreate(['company_id' => $company->id]);
         $handle = fopen($data['file']->getRealPath(), 'rb');
-        if (fgetcsv($handle) !== ['name', 'email', 'password']) {
+        $header = fgetcsv($handle, 0, ',', '"', '');
+        if (is_array($header) && isset($header[0])) {
+            $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
+        }
+        if ($header !== ['name', 'email', 'password']) {
             fclose($handle);
             return back()->withErrors(['file' => __('Encabezado requerido: name,email,password')]);
         }
         $count = 0;
         $errors = [];
         $line = 1;
-        while (($row = fgetcsv($handle)) !== false) {
+        while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
             $line++;
             if ($line > 1001) { $errors[] = __('Máximo 1000 filas.'); break; }
             if (count($row) !== 3) { $errors[] = __('Fila :line: columnas incorrectas.', ['line' => $line]); continue; }
             [$name, $email, $password] = $row;
+            $name = trim($name);
             $email = strtolower(trim($email));
-            if (! trim($name) || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12 || User::where('email', $email)->exists() || ! $this->allowedDomain($email, $settings->email_domains ?? [])) {
+            if ($name === '' || mb_strlen($name) > 120 || strlen($email) > 255 || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12 || User::where('email', $email)->exists() || ! $this->allowedDomain($email, $settings->email_domains ?? [])) {
                 $errors[] = __('Fila :line: datos inválidos o correo duplicado.', ['line' => $line]);
                 continue;
             }
-            $this->createEmployee($company, trim($name), $email, $password);
+            $this->createEmployee($company, $name, $email, $password);
             $count++;
         }
         fclose($handle);
@@ -162,26 +167,46 @@ class WorkforceController extends Controller
     public function editEmployee(Request $request, int $employee): View
     {
         $user = User::where('company_id', $request->user()->company_id)->where('role', 'employee')->findOrFail($employee);
-        return view('workforce.employee', ['employee' => $user, 'categories' => Category::where('company_id', $user->company_id)->where('is_active', true)->orderBy('name')->get(), 'branches' => $request->user()->company->branches()->where('is_active', true)->orderBy('name')->get()]);
+        return view('workforce.employee', [
+            'employee' => $user,
+            'categories' => Category::where('company_id', $user->company_id)
+                ->where(fn ($query) => $query->where('is_active', true)->when($user->category_id, fn ($q) => $q->orWhere('id', $user->category_id)))
+                ->orderBy('name')->get(),
+            'branches' => $request->user()->company->branches()
+                ->where(fn ($query) => $query->where('is_active', true)->when($user->branch_id, fn ($q) => $q->orWhere('id', $user->branch_id)))
+                ->orderBy('name')->get(),
+        ]);
     }
 
     public function updateEmployee(Request $request, int $employee): RedirectResponse
     {
         $user = User::where('company_id', $request->user()->company_id)->where('role', 'employee')->findOrFail($employee);
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        $branchRule = Rule::exists('branches', 'id')->where('company_id', $user->company_id);
+        if ((string) $request->input('branch_id') !== (string) $user->branch_id) {
+            $branchRule->where('is_active', true);
+        }
+        $categoryRule = Rule::exists('categories', 'id')->where('company_id', $user->company_id);
+        if ((string) $request->input('category_id') !== (string) $user->category_id) {
+            $categoryRule->where('is_active', true);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:40'],
-            'branch_id' => ['required', Rule::exists('branches', 'id')->where('company_id', $user->company_id)->where('is_active', true)],
-            'category_id' => ['nullable', Rule::exists('categories', 'id')->where('company_id', $user->company_id)->where('is_active', true)],
+            'branch_id' => ['required', $branchRule],
+            'category_id' => ['nullable', $categoryRule],
             'is_active' => ['required', 'boolean'],
         ]);
-        $data['email'] = strtolower(trim($data['email']));
         if (! $this->allowedDomain($data['email'], CompanySetting::firstOrCreate(['company_id' => $user->company_id])->email_domains ?? [])) {
             return back()->withErrors(['email' => __('Dominio no autorizado.')])->withInput();
         }
+        $wasActive = $user->is_active;
         $user->update($data);
         if (! $user->is_active) $this->revokeEmployeeSessions($user, 'account_suspended');
+        if ($wasActive !== $user->is_active) {
+            AccessNotice::admins($user->company_id, $user->is_active ? 'employee_reactivated' : 'employee_suspended', $user->id, $user->is_active ? 'Empleado reactivado' : 'Empleado suspendido');
+        }
         return redirect()->route('workforce.index')->with('status', __('Empleado actualizado.'));
     }
 
@@ -189,8 +214,12 @@ class WorkforceController extends Controller
     {
         $user = User::where('company_id', $request->user()->company_id)->where('role', 'employee')->findOrFail($employee);
         $data = $request->validate(['is_active' => ['required', 'boolean']]);
+        $wasActive = $user->is_active;
         $user->update($data);
         if (! $user->is_active) $this->revokeEmployeeSessions($user, 'account_suspended');
+        if ($wasActive !== $user->is_active) {
+            AccessNotice::admins($user->company_id, $user->is_active ? 'employee_reactivated' : 'employee_suspended', $user->id, $user->is_active ? 'Empleado reactivado' : 'Empleado suspendido');
+        }
         return back()->with('status', __('Estado del empleado actualizado.'));
     }
 

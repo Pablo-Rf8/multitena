@@ -10,9 +10,14 @@
         'opportunity.created' => __('Oportunidad creada'), 'opportunity.updated' => __('Oportunidad actualizada'),
         'note.created' => __('Nota agregada'),
         'password.changed' => __('Contraseña cambiada'), 'password.reset' => __('Contraseña restablecida'),
+        'profile.updated' => __('Perfil actualizado'), 'menu.updated' => __('Menú actualizado'),
+        'automations.updated' => __('Automatizaciones actualizadas'),
+        'demo_preview.started' => __('Ingreso a modo DEMO'), 'demo_preview.ended' => __('Salida de modo DEMO'),
         'credential_template.created' => __('Plantilla creada'), 'credential_template.updated' => __('Plantilla actualizada'), 'credential_template.deleted' => __('Plantilla eliminada'),
+        'credential_template.viewed' => __('Plantilla consultada'), 'credential_template.shared' => __('Plantilla compartida'), 'credential_template.share_revoked' => __('Acceso a plantilla revocado'),
         'credential.created' => __('Credencial creada'), 'credential.updated' => __('Credencial actualizada'), 'credential.deleted' => __('Credencial eliminada'),
         'credential.viewed' => __('Credencial consultada'), 'credential.secret_revealed' => __('Contraseña mostrada'),
+        'credential.shared' => __('Credencial compartida'), 'credential.share_revoked' => __('Acceso compartido revocado'),
         'credential.grant_updated' => __('Permiso de credencial actualizado'), 'credential.grant_revoked' => __('Permiso de credencial revocado'),
     ];
 @endphp

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\MobileSession;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WebSessionStarter
 {
@@ -26,5 +27,27 @@ class WebSessionStarter
         $user->forceFill(['last_login_at' => now()])->save();
 
         return $session;
+    }
+
+    public function revokeForUsers(array $userIds, string $reason, ?int $exceptSessionId = null): void
+    {
+        if ($userIds === []) {
+            return;
+        }
+        $sessions = MobileSession::whereIn('user_id', $userIds)
+            ->where('status', 'active')
+            ->when($exceptSessionId !== null, fn ($query) => $query->where('id', '!=', $exceptSessionId))
+            ->get();
+        $tokenIds = $sessions->pluck('token_id')->filter()->values()->all();
+        if ($tokenIds !== []) {
+            DB::table('personal_access_tokens')->whereIn('id', $tokenIds)->delete();
+        }
+        if ($sessions->isNotEmpty()) {
+            MobileSession::whereIn('id', $sessions->pluck('id'))->update([
+                'status' => 'revoked',
+                'end_reason' => $reason,
+                'ended_at' => now(),
+            ]);
+        }
     }
 }

@@ -17,15 +17,15 @@ class CreateCompany
         $email = strtolower(trim($adminEmail ?: 'admin@'.$slug.'.com'));
 
         if ($slug === '') {
-            throw ValidationException::withMessages(['name' => 'Ingresá un nombre válido.']);
+            throw ValidationException::withMessages(['name' => __('Ingresá un nombre válido.')]);
         }
 
         if (Company::where('slug', $slug)->exists()) {
-            throw ValidationException::withMessages(['name' => 'Ya existe una empresa con ese nombre.']);
+            throw ValidationException::withMessages(['name' => __('Ya existe una empresa con ese nombre.')]);
         }
 
         if (User::where('email', $email)->exists()) {
-            throw ValidationException::withMessages(['admin_email' => 'Ese correo ya pertenece a un usuario.']);
+            throw ValidationException::withMessages(['admin_email' => __('Ese correo ya pertenece a un usuario.')]);
         }
 
         return DB::transaction(function () use ($name, $slug, $email, $password, $isDemo, $currency) {

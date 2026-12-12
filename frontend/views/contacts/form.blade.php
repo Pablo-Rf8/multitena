@@ -20,7 +20,7 @@
                     <select id="branch_id" name="branch_id" required>
                         <option value="">{{ __('Seleccioná una sucursal') }}</option>
                         @foreach($branches as $branch)
-                            <option value="{{ $branch->id }}" @selected(old('branch_id', $contact?->branch_id) == $branch->id)>{{ $branch->name }}</option>
+                            <option value="{{ $branch->id }}" @selected(old('branch_id', $contact?->branch_id) == $branch->id)>{{ $branch->name }}@unless($branch->is_active) ({{ __('Suspendida') }})@endunless</option>
                         @endforeach
                     </select>
                     @error('branch_id')<p class="field-error" role="alert">{{ $message }}</p>@enderror

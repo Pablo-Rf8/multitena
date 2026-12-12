@@ -31,7 +31,7 @@
             </p>
             @if(in_array($company->slug, ['pepsi-demo', 'coca-cola-demo'], true))
                 <label class="branding-mode-label" for="logo_mode">{{ __('Logotipo visible') }}</label>
-                <select id="logo_mode" name="logo_mode"><option value="demo" @selected($company->logo_mode === 'demo')>{{ __('De demostración') }}</option><option value="custom" @selected($company->logo_mode !== 'demo')>{{ __('Cargado por la empresa') }}</option></select>
+                <select id="logo_mode" name="logo_mode"><option value="demo" @selected(old('logo_mode', $company->logo_mode) === 'demo')>{{ __('De demostración') }}</option><option value="custom" @selected(old('logo_mode', $company->logo_mode) !== 'demo')>{{ __('Cargado por la empresa') }}</option></select>
             @else
                 <input type="hidden" name="logo_mode" value="custom">
             @endif
@@ -46,7 +46,7 @@
         <div class="branding-preview-card">
             <p class="eyebrow">{{ __('Vista previa') }}</p>
             <h2>{{ __('Así se verá en el sistema') }}</h2>
-            <div class="branding-preview">
+            <div class="branding-preview" data-branding-preview style="--brand-primary:{{ old('theme_primary', $company->theme_primary) }};--brand-secondary:{{ old('theme_secondary', $company->theme_secondary) }};--brand-accent:{{ old('theme_accent', $company->theme_accent) }};">
                 <div class="branding-preview-heading">
                     @if($company->logoUrl())<img src="{{ $company->logoUrl() }}" alt="" data-logo-preview>@else<span class="branding-preview-placeholder" data-logo-placeholder>{{ __('Logo') }}</span><img alt="" data-logo-preview hidden>@endif
                     <span><strong>{{ $company->name }}</strong><small>{{ __('Espacio de empresa') }}</small></span>
@@ -55,6 +55,7 @@
                 <div class="branding-preview-link">{{ __('Contactos') }}</div>
                 <div class="branding-preview-link">{{ __('Credenciales') }}</div>
                 <div class="branding-preview-link">{{ __('Personal') }}</div>
+                <span class="branding-preview-badge">{{ __('Acento') }}</span>
             </div>
             <p class="hint">{{ __('Al elegir una imagen, aparecerá aquí y en el acceso de tu empresa después de guardar.') }}</p>
         </div>

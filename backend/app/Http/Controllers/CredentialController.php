@@ -129,7 +129,7 @@ class CredentialController extends Controller
         });
         $audit->record('credential.created', $credential, $credential->company_id);
 
-        return redirect()->route('credentials.show', $credential)->with('status', 'Credencial creada.');
+        return redirect()->route('credentials.show', $credential)->with('status', __('Credencial creada.'));
     }
 
     public function show(Request $request, Credential $credential, Audit $audit, OpenCredential $opener): Response
@@ -138,9 +138,6 @@ class CredentialController extends Controller
         $opener->handle($credential, $request->user(), $audit);
         $canShare = Gate::allows('share', $credential);
         $credential->load(['company', 'template.fields', 'values', 'owner']);
-        if ($canShare) {
-            $credential->load(['grants.user', 'shares.user']);
-        }
 
         return response()->view('credentials.show', [
             'credential' => $credential,
@@ -150,16 +147,6 @@ class CredentialController extends Controller
             'canReveal' => Gate::allows('reveal', $credential),
             'isFavorite' => $request->user()->role !== 'super_admin'
                 && $credential->favorites()->where('user_id', $request->user()->id)->exists(),
-            'accesses' => $canShare
-                ? $credential->accesses()->with('user')->latest('opened_at')->simplePaginate(20, ['*'], 'access_page') : collect(),
-            'users' => $canShare
-                ? User::where('company_id', $credential->company_id)->where('is_active', true)->where('id', '!=', $credential->owner_id)
-                    ->where(fn ($q) => $q->where('role', '!=', 'employee')->orWhere('approval_status', 'approved'))
-                    ->when($credential->visibility === 'private', fn ($q) => $q->whereIn('role', ['company_admin', 'branch_admin']))->orderBy('name')->get()
-                : collect(),
-            'superAdmins' => $canShare && $credential->visibility === 'shared'
-                ? User::where('role', 'super_admin')->whereNull('company_id')->where('is_active', true)->orderBy('name')->get()
-                : collect(),
         ])->header('Cache-Control', 'no-store, private')->header('Pragma', 'no-cache');
     }
 
@@ -194,7 +181,7 @@ class CredentialController extends Controller
 
         return view('credentials.history', [
             'credential' => $credential,
-            'accesses' => $credential->accesses()->with('user')->latest('opened_at')->simplePaginate(20, ['*'], 'access_page'),
+            'accesses' => $credential->accesses()->with('user')->latest('opened_at')->paginate(20, ['*'], 'access_page')->withQueryString(),
         ]);
     }
 
@@ -227,7 +214,7 @@ class CredentialController extends Controller
             $credential->grants()->whereHas('user', fn ($q) => $q->where('role', 'employee'))->exists()
             || $credential->shares()->whereNull('revoked_at')->whereHas('user', fn ($q) => $q->whereIn('role', ['employee', 'super_admin']))->exists()
         )) {
-            throw ValidationException::withMessages(['visibility' => 'Revocá primero los accesos compartidos antes de hacerla privada.']);
+            throw ValidationException::withMessages(['visibility' => __('Revocá primero los accesos compartidos antes de hacerla privada.')]);
         }
         $template = $credential->template()->with('fields')->firstOrFail();
         $values = $this->validatedValues($request, $template, $credential);
@@ -237,7 +224,7 @@ class CredentialController extends Controller
         });
         $audit->record('credential.updated', $credential, $credential->company_id);
 
-        return redirect()->route('credentials.show', $credential)->with('status', 'Credencial actualizada.');
+        return redirect()->route('credentials.show', $credential)->with('status', __('Credencial actualizada.'));
     }
 
     public function destroy(Credential $credential, Audit $audit): RedirectResponse
@@ -246,7 +233,7 @@ class CredentialController extends Controller
         $audit->record('credential.deleted', $credential, $credential->company_id);
         $credential->delete();
 
-        return redirect()->route('credentials.index')->with('status', 'Credencial eliminada.');
+        return redirect()->route('credentials.index')->with('status', __('Credencial eliminada.'));
     }
 
     public function grant(Request $request, Credential $credential, Audit $audit): RedirectResponse
@@ -258,12 +245,12 @@ class CredentialController extends Controller
         abort_if($user->id === $credential->owner_id, 422);
         abort_if($credential->visibility === 'private' && ! in_array($user->role, ['company_admin', 'branch_admin'], true), 403);
         if ($credential->shares()->where('user_id', $user->id)->available()->exists()) {
-            throw ValidationException::withMessages(['user_id' => 'Revocá primero el acceso limitado de este usuario.']);
+            throw ValidationException::withMessages(['user_id' => __('Revocá primero el acceso limitado de este usuario.')]);
         }
         $credential->grants()->updateOrCreate(['user_id' => $user->id], ['level' => $data['level'], 'can_reveal' => (bool) ($data['can_reveal'] ?? false)]);
         $audit->record('credential.grant_updated', $credential, $credential->company_id, ['user_id' => $user->id]);
 
-        return back()->with('status', 'Acceso actualizado.');
+        return back()->with('status', __('Acceso actualizado.'));
     }
 
     public function revoke(Credential $credential, User $user, Audit $audit): RedirectResponse
@@ -273,7 +260,7 @@ class CredentialController extends Controller
         $credential->grants()->where('user_id', $user->id)->delete();
         $audit->record('credential.grant_revoked', $credential, $credential->company_id, ['user_id' => $user->id]);
 
-        return back()->with('status', 'Acceso revocado.');
+        return back()->with('status', __('Acceso revocado.'));
     }
 
     public function reveal(Credential $credential, CredentialField $field, Audit $audit): JsonResponse
@@ -304,10 +291,10 @@ class CredentialController extends Controller
         abort_if($credential->visibility === 'private' && ! in_array($user->role, ['company_admin', 'branch_admin'], true), 403);
         $share = DB::transaction(function () use ($credential, $user, $request, $data, $limits) {
             if ($credential->grants()->where('user_id', $user->id)->exists()) {
-                throw ValidationException::withMessages(['user_id' => 'Este usuario ya tiene un permiso anterior. Revocalo antes de compartir con límites.']);
+                throw ValidationException::withMessages(['user_id' => __('Este usuario ya tiene un permiso anterior. Revocalo antes de compartir con límites.')]);
             }
             if ($credential->shares()->where('user_id', $user->id)->available()->exists()) {
-                throw ValidationException::withMessages(['user_id' => 'Este usuario ya tiene un acceso activo. Revocalo antes de crear otro.']);
+                throw ValidationException::withMessages(['user_id' => __('Este usuario ya tiene un acceso activo. Revocalo antes de crear otro.')]);
             }
 
             return $credential->shares()->create([
@@ -321,7 +308,7 @@ class CredentialController extends Controller
         }, 3);
         $audit->record('credential.shared', $credential, $credential->company_id, ['share_id' => $share->id, 'user_id' => $user->id]);
 
-        return back()->with('status', 'Credencial compartida en solo lectura.');
+        return back()->with('status', __('Credencial compartida en solo lectura.'));
     }
 
     public function revokeShare(Credential $credential, CredentialShare $share, Audit $audit): RedirectResponse
@@ -333,7 +320,7 @@ class CredentialController extends Controller
             $audit->record('credential.share_revoked', $credential, $credential->company_id, ['share_id' => $share->id]);
         }
 
-        return back()->with('status', 'Acceso revocado.');
+        return back()->with('status', __('Acceso revocado.'));
     }
 
     public function favorite(Request $request, Credential $credential): RedirectResponse
@@ -342,7 +329,7 @@ class CredentialController extends Controller
         CredentialFavorite::firstOrCreate(['credential_id' => $credential->id, 'user_id' => $request->user()->id]);
 
         return redirect()->route('credentials.index', ['section' => 'favorites'])
-            ->with('status', 'Agregada a favoritas.');
+            ->with('status', __('Agregada a favoritas.'));
     }
 
     public function unfavorite(Request $request, Credential $credential): RedirectResponse
@@ -353,7 +340,7 @@ class CredentialController extends Controller
 
         return redirect()->route('credentials.index', [
             'section' => $credential->owner_id === $request->user()->id ? 'mine' : 'shared',
-        ])->with('status', 'Quitada de favoritas.');
+        ])->with('status', __('Quitada de favoritas.'));
     }
 
     private function validatedValues(Request $request, CredentialTemplate $template, ?Credential $credential): array
@@ -362,7 +349,7 @@ class CredentialController extends Controller
         $existingSecrets = $credential ? $credential->values()->whereNotNull('secret_ciphertext')->pluck('field_id')->all() : [];
         $raw = $request->input('values', []);
         if (! is_array($raw) || array_diff(array_keys($raw), $fields->modelKeys())) {
-            throw ValidationException::withMessages(['values' => 'Los campos no pertenecen a la plantilla.']);
+            throw ValidationException::withMessages(['values' => __('Los campos no pertenecen a la plantilla.')]);
         }
         $validated = [];
         foreach ($fields as $field) {

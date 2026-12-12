@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use App\Models\MobileSession;
 
@@ -10,7 +11,12 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Artisan::command('app:expire-mobile-sessions', function () {
-    $count = MobileSession::where('status', 'active')->where('expires_at', '<=', now())
+    $expired = MobileSession::where('channel', 'mobile')->where('status', 'active')->where('expires_at', '<=', now())->get(['id', 'token_id']);
+    $tokenIds = $expired->pluck('token_id')->filter()->values()->all();
+    if ($tokenIds !== []) {
+        DB::table('personal_access_tokens')->whereIn('id', $tokenIds)->delete();
+    }
+    $count = $expired->isEmpty() ? 0 : MobileSession::whereIn('id', $expired->pluck('id'))
         ->update(['status' => 'expired', 'end_reason' => 'expired', 'ended_at' => now()]);
     $this->info("$count sesiones expiradas actualizadas.");
 })->purpose('Marca las sesiones móviles expiradas');
@@ -29,7 +35,7 @@ Artisan::command('app:backup-sqlite', function () {
         $this->error('No se encontró la base SQLite.');
         return 1;
     }
-    $directory = env('BACKUP_DIRECTORY', base_path('../bd/backups'));
+    $directory = (string) config('database.backup_directory', base_path('../bd/backups'));
     if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) throw new RuntimeException('No se pudo crear la carpeta de respaldos.');
     $destination = $directory.'/multitena-'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(3)).'.sqlite';
     $pdo = new PDO('sqlite:'.$source);

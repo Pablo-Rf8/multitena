@@ -16,11 +16,14 @@ class ProfileController extends Controller
 
     public function edit(Request $request): View
     {
+        abort_if($request->session()->has('demo_preview'), 403);
+
         return view('profile.edit', ['user' => $request->user()->load(['company', 'branch', 'category'])]);
     }
 
     public function update(Request $request, Audit $audit): RedirectResponse
     {
+        abort_if($request->session()->has('demo_preview'), 403);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40'],

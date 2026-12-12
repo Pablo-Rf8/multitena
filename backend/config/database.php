@@ -19,6 +19,8 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    'backup_directory' => env('BACKUP_DIRECTORY', base_path('../bd/backups')),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

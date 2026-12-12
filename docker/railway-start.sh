@@ -14,10 +14,8 @@ fi
 
 touch "$data_dir/database.sqlite"
 mkdir -p "$data_dir/files" "$data_dir/backups"
-chown -R www-data:www-data "$data_dir" /app/backend/storage /app/backend/bootstrap/cache
 php artisan migrate --force
 php artisan config:cache
-chown -R www-data:www-data /app/backend/bootstrap/cache
 a2dismod -f mpm_event mpm_worker >/dev/null 2>&1 || true
 a2enmod -f mpm_prefork >/dev/null
 if ! apache2ctl -t; then
@@ -26,4 +24,5 @@ if ! apache2ctl -t; then
     exit 1
 fi
 php artisan app:bootstrap-admin
+chown -R www-data:www-data "$data_dir" /app/backend/storage /app/backend/bootstrap/cache
 exec /usr/bin/supervisord -n -c /etc/supervisor/conf.d/multitena.conf

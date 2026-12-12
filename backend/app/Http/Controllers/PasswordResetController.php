@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\WebSessionStarter;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,16 +33,18 @@ class PasswordResetController extends Controller
         return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
     }
 
-    public function reset(Request $request): RedirectResponse
+    public function reset(Request $request, WebSessionStarter $sessions): RedirectResponse
     {
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
 
-        $result = Password::reset($data, function (User $user, string $password): void {
+        $result = Password::reset($data, function (User $user, string $password) use ($sessions): void {
             $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+            $sessions->revokeForUsers([$user->id], 'password_reset');
             app(Audit::class)->record('password.reset', $user, $user->company_id);
             event(new PasswordReset($user));
         });

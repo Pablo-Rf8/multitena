@@ -9,18 +9,23 @@
     $themeStyle = $brandCompany && ! $isPlatform
         ? '--brand-primary:'.$brandCompany->theme_primary.';--brand-secondary:'.$brandCompany->theme_secondary.';--brand-accent:'.$brandCompany->theme_accent.';'
         : '';
+    $mobileMenuVisible = $viewer ? fn (string $item) => \App\Support\MenuPreferences::visible($viewer, $item) : fn () => false;
+    $mobileCrmRoute = $mobileMenuVisible('contacts') ? 'contacts.index' : ($mobileMenuVisible('opportunities') ? 'opportunities.index' : null);
+    $mobileAccessRoute = $mobileMenuVisible('credentials') ? 'credentials.index' : ($mobileMenuVisible('templates') ? 'credential-templates.index' : null);
+    $mobileAccountActive = request()->routeIs('profile.*') || request()->routeIs('account.*') || request()->routeIs('branding.*') || request()->routeIs('activity.*');
 @endphp
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', $brandName)</title>
-    <link rel="stylesheet" href="{{ route('assets.css') }}">
+    <link rel="stylesheet" href="{{ route('assets.css') }}?v={{ filemtime(base_path('../frontend/css/app.css')) }}">
     <link rel="stylesheet" href="{{ route('assets.theme') }}?v={{ filemtime(base_path('../frontend/css/theme.css')) }}">
     @hasSection('page-css')
         @php($pageCss = trim($__env->yieldContent('page-css')))
         <link rel="stylesheet" href="{{ route('assets.page.css', ['name' => $pageCss]) }}?v={{ filemtime(base_path('../frontend/css/pages/'.$pageCss.'.css')) }}">
     @endif
+    @if($viewer)<link rel="stylesheet" href="{{ route('assets.page.css', ['name' => 'mobile-shell']) }}?v={{ filemtime(base_path('../frontend/css/pages/mobile-shell.css')) }}">@endif
     <script src="{{ route('assets.js') }}?v={{ filemtime(base_path('../frontend/js/app.js')) }}" defer></script>
     @hasSection('page-js')
         @php($pageJs = trim($__env->yieldContent('page-js')))
@@ -44,6 +49,13 @@
     <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4zM13 7l4 4M15 5l2-2 4 4-2 2"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3L7 14.2l-5-4.9 6.9-1z"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v5h5M8 12h8M8 16h8"/></symbol>
+    <symbol id="icon-building" viewBox="0 0 24 24"><path d="M4 21V4h16v17M2 21h20M8 8h2M14 8h2M8 12h2M14 12h2M10 21v-5h4v5"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </svg>
 <a class="skip-link" href="#main-content">{{ __('Ir al contenido') }}</a>
 <div class="{{ $viewer ? 'app-shell' : 'public-shell' }}">
@@ -60,6 +72,15 @@
                 </a>
                 <button class="sidebar-close" type="button" data-sidebar-close aria-label="{{ __('Cerrar menú') }}">×</button>
             </div>
+            @if($viewer->role === 'super_admin' || session('demo_preview'))
+                @php($demoCompanies = \App\Models\Company::where('is_demo', true)->where('is_active', true)->orderBy('name')->get(['id', 'name']))
+                @if($demoCompanies->isNotEmpty() || session('demo_preview'))
+                <details class="context-picker sidebar-context-picker" data-popover-picker><summary><span class="context-picker-label">{{ session('demo_preview') ? $brandName : __('Cambiar empresa') }}</span> <svg class="icon" aria-hidden="true"><use href="#icon-chevron-down"/></svg></summary><div class="context-options">
+                    @if(session('demo_preview'))<form method="post" action="{{ route('demo.exit') }}">@csrf<button type="submit">{{ __('Panel global') }}</button></form>@endif
+                    @foreach($demoCompanies as $demoCompany)<form method="post" action="{{ route('demo.switch', $demoCompany) }}">@csrf<button type="submit" @if(session('demo_preview.company_id') === $demoCompany->id) aria-current="true" @endif>{{ $demoCompany->name }}</button></form>@endforeach
+                </div></details>
+                @endif
+            @endif
             @include('partials.navigation', ['viewer' => $viewer])
             <div class="sidebar-bottom">
                 <button class="account-trigger" type="button" data-account-open aria-haspopup="dialog" aria-controls="account-dialog">
@@ -71,22 +92,24 @@
         <div class="sidebar-scrim" data-sidebar-close></div>
     @endif
     <div class="workspace">
-        <header class="site-header">
-            <div class="header-inner">
-                @if($viewer)<button class="menu-toggle" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="{{ __('Abrir menú') }}">☰</button>@endif
-                <div class="header-context"><span class="eyebrow">{{ $isPlatform ? __('Plataforma') : ($brandCompany?->name ?? __('Acceso')) }}</span><strong>@yield('page-label', $viewer ? (request()->routeIs('dashboard') ? __('Panel de control') : trim(explode('·', $__env->yieldContent('title', __('Espacio de trabajo')))[0])) : __('Acceso seguro'))</strong></div>
-                @if($viewer)
-                    <div class="header-tools">
-                        @include('partials.language-switcher')
-                        <button class="header-account" type="button" data-account-open aria-label="{{ __('Abrir mi cuenta') }}" aria-haspopup="dialog" aria-controls="account-dialog">{{ mb_strtoupper(mb_substr($viewer->name, 0, 1)) }}</button>
-                    </div>
-                @endif
-                @unless($viewer)
+        @if($viewer)
+            <div class="mobile-bar">
+                <a class="mobile-brand" href="{{ route('dashboard') }}">
+                    @if(!$isPlatform && $brandLogo)<img src="{{ $brandLogo }}" alt="" width="31" height="31">
+                    @else<span class="mobile-brand-mark" aria-hidden="true">{{ $isPlatform ? 'M' : mb_strtoupper(mb_substr($brandName, 0, 1)) }}</span>@endif
+                    <span class="mobile-bar-title">{{ $brandName }}</span>
+                </a>
+                <button class="menu-toggle" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="{{ __('Abrir menú') }}"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></button>
+            </div>
+        @else
+            <header class="site-header">
+                <div class="header-inner">
+                    <div class="header-context"><span class="eyebrow">{{ $brandCompany?->name ?? __('Acceso') }}</span><strong>@yield('page-label', __('Acceso seguro'))</strong></div>
                     @include('partials.language-switcher')
                     <span class="public-brand">@if($brandLogo)<img src="{{ $brandLogo }}" alt="" width="32" height="32">@endif {{ $brandName }}</span>
-                @endunless
-            </div>
-        </header>
+                </div>
+            </header>
+        @endif
         <main class="page" id="main-content">
             @if($viewer && session('demo_preview'))
                 <div class="notice demo-preview-bar" role="status">
@@ -100,6 +123,19 @@
             @yield('content')
         </main>
     </div>
+    @if($viewer)
+        <nav class="mobile-bottom-nav" aria-label="{{ __('Navegación principal') }}">
+            <a href="{{ route('dashboard') }}" @class(['is-active' => request()->routeIs('dashboard')]) @if(request()->routeIs('dashboard')) aria-current="page" @endif><svg class="icon" aria-hidden="true"><use href="{{ $viewer->role === 'super_admin' ? '#icon-building' : '#icon-home' }}"/></svg><span>{{ $viewer->role === 'super_admin' ? __('Empresas') : __('Inicio') }}</span></a>
+            @if($viewer->role === 'super_admin')
+                @if($mobileMenuVisible('shared_credentials'))<a href="{{ route('credentials.index') }}" @class(['is-active' => request()->routeIs('credentials.*')]) @if(request()->routeIs('credentials.*')) aria-current="page" @endif><svg class="icon" aria-hidden="true"><use href="#icon-key"/></svg><span>{{ __('Accesos') }}</span></a>@endif
+                <button type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="{{ __('Abrir menú') }}"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg><span>{{ __('Menú') }}</span></button>
+            @else
+                @if($mobileCrmRoute)<a href="{{ route($mobileCrmRoute) }}" @class(['is-active' => request()->routeIs('contacts.*') || request()->routeIs('opportunities.*')]) @if(request()->routeIs('contacts.*') || request()->routeIs('opportunities.*')) aria-current="page" @endif><svg class="icon" aria-hidden="true"><use href="#icon-briefcase"/></svg><span>CRM</span></a>@endif
+                @if($mobileAccessRoute)<a href="{{ route($mobileAccessRoute) }}" @class(['is-active' => request()->routeIs('credentials.*') || request()->routeIs('credential-templates.*')]) @if(request()->routeIs('credentials.*') || request()->routeIs('credential-templates.*')) aria-current="page" @endif><svg class="icon" aria-hidden="true"><use href="#icon-key"/></svg><span>{{ __('Accesos') }}</span></a>@endif
+            @endif
+            <button type="button" data-account-open @class(['is-active' => $mobileAccountActive]) aria-haspopup="dialog" aria-controls="account-dialog"><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg><span>{{ __('Cuenta') }}</span></button>
+        </nav>
+    @endif
 </div>
 @if($viewer)
 <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-dialog-title" @if($errors->accountPassword->has('current_password') || $errors->accountPassword->has('password')) data-account-error="true" @endif @if(session('reopen_account')) data-reopen-account="true" @endif>
@@ -112,6 +148,7 @@
         <div data-account-menu>
             <nav class="account-menu" aria-label="{{ __('Mi cuenta') }}">
                 <a href="{{ route('profile.show') }}"><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg><span>{{ __('Mi perfil') }}<small>{{ __('Datos personales y preferencias') }}</small></span></a>
+                @unless(session('demo_preview'))<a href="{{ route('account.menu.edit') }}"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg><span>{{ __('Personalizar menú') }}<small>{{ __('Elegir secciones visibles') }}</small></span></a>@endunless
             </nav>
             <div class="account-language">@include('partials.language-switcher', ['inAccount' => true])</div>
             @if($viewer->role === 'company_admin')

@@ -24,7 +24,7 @@ class EnsureActiveAccount
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Tu acceso está suspendido. Contactá al administrador.']);
+            return redirect()->route('login')->withErrors(['email' => __('Tu acceso está suspendido. Contactá al administrador.')]);
         }
 
         $hash = hash_hmac('sha256', $request->session()->getId().':'.$user->id, config('app.key'));
@@ -39,7 +39,7 @@ class EnsureActiveAccount
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            return redirect()->route('login')->withErrors(['email' => 'La sesión fue finalizada.']);
+            return redirect()->route('login')->withErrors(['email' => __('La sesión fue finalizada.')]);
         }
         if (! $session) {
             $session = MobileSession::create(['company_id' => $user->company_id, 'user_id' => $user->id, 'channel' => 'web', 'web_session_hash' => $hash, 'started_at' => now(), 'last_seen_at' => now(), 'expires_at' => now()->addMinutes(config('session.lifetime'))]);

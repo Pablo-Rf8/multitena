@@ -1,6 +1,12 @@
 @if($paginator->hasPages())
     <nav class="pagination" role="navigation" aria-label="{{ __('Páginas') }}">
-        <span>{{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} de {{ $paginator->total() }}</span>
+        <span>
+            @if($paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+                {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} {{ __('de') }} {{ $paginator->total() }}
+            @else
+                {{ __('Página') }} {{ $paginator->currentPage() }}
+            @endif
+        </span>
         <div>
             @if($paginator->onFirstPage())
                 <span class="page-disabled">{{ __('Anterior') }}</span>

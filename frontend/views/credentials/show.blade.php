@@ -12,7 +12,11 @@
 @php($stored = $values->get($field->id))
 <div class="credential-detail"><span class="muted">{{ $field->name }}</span>
 @if($field->type === 'password')
-    <div class="credential-secret"><strong data-secret-output>••••••••</strong>@if($canReveal && $stored?->secret_ciphertext)<button class="button button-ghost button-sm" type="button" data-reveal-url="{{ route('credentials.reveal', [$credential, $field]) }}" data-label-show="{{ __('Mostrar') }}" data-label-hide="{{ __('Ocultar') }}" data-error-reveal="{{ __('No se pudo mostrar la contraseña.') }}" data-error-copy="{{ __('No se pudo copiar.') }}">{{ __('Mostrar') }}</button><button class="button button-ghost button-sm" type="button" data-copy-secret data-label-copy="{{ __('Copiar') }}" data-label-copied="{{ __('Copiado') }}" disabled>{{ __('Copiar') }}</button>@endif</div>
+    @if($stored?->secret_ciphertext)
+        <div class="credential-secret"><strong data-secret-output>••••••••</strong>@if($canReveal)<button class="button button-ghost button-sm" type="button" data-reveal-url="{{ route('credentials.reveal', [$credential, $field]) }}" data-label-show="{{ __('Mostrar') }}" data-label-hide="{{ __('Ocultar') }}" data-error-reveal="{{ __('No se pudo mostrar la contraseña.') }}" data-error-copy="{{ __('No se pudo copiar.') }}">{{ __('Mostrar') }}</button><button class="button button-ghost button-sm" type="button" data-copy-secret data-label-copy="{{ __('Copiar') }}" data-label-copied="{{ __('Copiado') }}" disabled>{{ __('Copiar') }}</button><span class="field-error" data-secret-error role="alert" hidden></span>@endif</div>
+    @else
+        <strong>—</strong>
+    @endif
 @elseif($field->type === 'url' && $stored?->value)<a href="{{ $stored->value }}" target="_blank" rel="noopener noreferrer">{{ $stored->value }}</a>
 @else <strong>{{ $stored?->value ?: '—' }}</strong>@endif
 </div>@endforeach

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Audit;
+use App\Services\WebSessionStarter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -77,12 +78,15 @@ class BranchUserController extends Controller
         return redirect()->route('dashboard')->with('status', __('Administrador actualizado.'));
     }
 
-    public function status(Request $request, int $user, Audit $audit): RedirectResponse
+    public function status(Request $request, int $user, Audit $audit, WebSessionStarter $sessions): RedirectResponse
     {
         $company = $request->user()->company;
         $user = $company->users()->where('role', 'branch_admin')->findOrFail($user);
         $data = $request->validate(['is_active' => ['required', Rule::in(['0', '1'])]]);
         $user->update(['is_active' => $data['is_active'] === '1']);
+        if (! $user->is_active) {
+            $sessions->revokeForUsers([$user->id], 'account_suspended');
+        }
         $audit->record($user->is_active ? 'user.activated' : 'user.suspended', $user, $company->id, ['email' => $user->email]);
 
         return redirect()->route('dashboard')->with('status', $user->is_active ? __('Usuario activado.') : __('Usuario suspendido.'));

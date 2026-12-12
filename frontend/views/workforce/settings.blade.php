@@ -12,10 +12,10 @@
 <form method="post" action="{{ route('workforce.settings') }}" class="settings-form">
     @csrf @method('PUT')
     <div class="settings-fields">
-        <label class="settings-field settings-field-wide"><span>{{ __('Dominios de correo autorizados') }}</span><small>{{ __('Sepáralos por coma.') }}</small><input name="email_domains" value="{{ implode(', ', $settings->email_domains ?? []) }}" placeholder="empresa.com"></label>
-        <label class="settings-field"><span>{{ __('Acceso de empleados') }}</span><select name="employee_access_enabled"><option value="1" @selected($settings->employee_access_enabled)>{{ __('Habilitado') }}</option><option value="0" @selected(!$settings->employee_access_enabled)>{{ __('Deshabilitado') }}</option></select></label>
-        <label class="settings-field"><span>{{ __('Aprobación de nuevos dispositivos') }}</span><select name="require_device_approval"><option value="0" @selected(!$settings->require_device_approval)>{{ __('No') }}</option><option value="1" @selected($settings->require_device_approval)>{{ __('Sí') }}</option></select></label>
-        <label class="settings-field"><span>{{ __('Duración de sesión móvil (horas)') }}</span><input type="number" name="token_lifetime_hours" min="1" max="2160" value="{{ $settings->token_lifetime_hours ?? 720 }}"></label>
+        <label class="settings-field settings-field-wide"><span>{{ __('Dominios de correo autorizados') }}</span><small>{{ __('Sepáralos por coma.') }}</small><input name="email_domains" value="{{ old('email_domains', implode(', ', $settings->email_domains ?? [])) }}" placeholder="empresa.com"></label>
+        <label class="settings-field"><span>{{ __('Acceso de empleados') }}</span><select name="employee_access_enabled"><option value="1" @selected(old('employee_access_enabled', $settings->employee_access_enabled))>{{ __('Habilitado') }}</option><option value="0" @selected(!old('employee_access_enabled', $settings->employee_access_enabled))>{{ __('Deshabilitado') }}</option></select></label>
+        <label class="settings-field"><span>{{ __('Aprobación de nuevos dispositivos') }}</span><select name="require_device_approval"><option value="0" @selected(!old('require_device_approval', $settings->require_device_approval))>{{ __('No') }}</option><option value="1" @selected(old('require_device_approval', $settings->require_device_approval))>{{ __('Sí') }}</option></select></label>
+        <label class="settings-field"><span>{{ __('Duración de sesión móvil (horas)') }}</span><input type="number" name="token_lifetime_hours" min="1" max="2160" value="{{ old('token_lifetime_hours', $settings->token_lifetime_hours ?? 720) }}"></label>
     </div>
     <div class="settings-actions"><button class="button button-primary" type="submit">{{ __('Guardar configuración') }}</button></div>
 </form>

@@ -23,7 +23,7 @@
             <option value="active" @selected(request('status') === 'active')>{{ __('Activas') }}</option>
             <option value="suspended" @selected(request('status') === 'suspended')>{{ __('Suspendidas') }}</option>
         </select>
-        <button class="button button-ghost" type="submit">{{ __('Filtrar') }}</button>
+        <button class="button button-ghost" type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>{{ __('Filtrar') }}</button>
     </form>
     @if ($companies->isEmpty())
         <div class="empty-state">{{ __('Todavía no hay empresas. Creá la primera para empezar.') }}</div>
@@ -36,10 +36,10 @@
                         <tr>
                             <td><strong>{{ $company->name }}</strong> @if ($company->is_demo) <span class="tag">DEMO</span> @endif <div class="muted">{{ $company->slug }}</div></td>
                             <td><span @class(['tag', 'tag-muted' => ! $company->is_active])>{{ $company->is_active ? __('Activa') : __('Suspendida') }}</span></td>
-                            <td>{{ $company->branches_count }}</td>
-                            <td>{{ $company->users_count }}</td>
+                            <td data-label="{{ __('Sucursales') }}">{{ $company->branches_count }}</td>
+                            <td data-label="{{ __('Usuarios') }}">{{ $company->users_count }}</td>
                             <td>{{ $company->contacts_count }} {{ __('contactos') }} · {{ $company->opportunities_count }} {{ __('oportunidades') }}</td>
-                            <td><a class="button button-ghost button-sm" href="{{ route('companies.show', $company) }}">{{ __('Ver detalle') }}</a></td>
+                            <td><a class="button button-icon" href="{{ route('companies.show', $company) }}" aria-label="{{ __('Ver detalle') }}: {{ $company->name }}" title="{{ __('Ver detalle') }}"><svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg></a></td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -115,3 +115,11 @@ php artisan view:cache
 ```
 
 Las pruebas usan SQLite en memoria y no cambian `bd/database.sqlite`. El flujo de demostración y los criterios para preparar una instalación comercial están en [docs/PRODUCTO.md](docs/PRODUCTO.md).
+
+## Menú, espacios DEMO y automatizaciones
+
+Cada usuario puede elegir sus apartados en **Mi cuenta → Personalizar menú**. La selección se guarda en su cuenta y solo oculta accesos de navegación; las rutas siguen comprobando los permisos en el servidor. Inicio y Mi cuenta permanecen disponibles.
+
+El superadministrador puede cambiar entre empresas marcadas como DEMO desde **Cambiar empresa** en la cabecera y volver con **Panel global**. El cambio queda registrado en la actividad. Las empresas reales no aparecen ni se pueden seleccionar por esta vía.
+
+El administrador de empresa configura **Personal y acceso → Automatizaciones**: tipos de aviso, activación general, correo automático y destinatarios. Solo se pueden elegir administradores activos de la misma empresa. Los avisos del panel funcionan sin correo; para enviar correo real se necesitan `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` y un trabajador de colas con `QUEUE_CONNECTION=database`. El correo está desactivado por defecto y los mensajes nunca incluyen contraseñas ni enlaces de aprobación. Apagar los avisos no cambia los permisos ni el proceso de aprobación.

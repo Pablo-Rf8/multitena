@@ -20,6 +20,8 @@ use App\Http\Controllers\CredentialController;
 use App\Http\Controllers\CredentialTemplateController;
 use App\Http\Controllers\DemoPreviewController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\MenuPreferenceController;
+use App\Http\Controllers\AutomationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -57,6 +59,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'demo_preview', 'active_account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/demo/exit', [DemoPreviewController::class, 'stop'])->name('demo.exit');
+    Route::post('/demo/switch/{company}', [DemoPreviewController::class, 'switch'])->name('demo.switch');
+    Route::get('/account/menu', [MenuPreferenceController::class, 'edit'])->name('account.menu.edit');
+    Route::put('/account/menu', [MenuPreferenceController::class, 'update'])->name('account.menu.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -118,6 +123,8 @@ Route::middleware(['auth', 'demo_preview', 'active_account'])->group(function ()
         Route::get('/workforce', [WorkforceController::class, 'index'])->name('workforce.index');
         Route::get('/workforce/categories', [WorkforceController::class, 'categories'])->name('workforce.categories.index');
         Route::get('/workforce/settings', [WorkforceController::class, 'settingsPage'])->name('workforce.settings.edit');
+        Route::get('/workforce/automations', [AutomationController::class, 'edit'])->name('workforce.automations.edit');
+        Route::put('/workforce/automations', [AutomationController::class, 'update'])->name('workforce.automations.update');
         Route::get('/workforce/devices', [WorkforceController::class, 'devices'])->name('workforce.devices.index');
         Route::get('/workforce/sessions', [WorkforceController::class, 'sessions'])->name('workforce.sessions.index');
         Route::get('/branches', [DashboardController::class, 'branches'])->name('branches.index');

@@ -8,6 +8,7 @@ use App\Models\CompanySetting;
 use App\Services\Audit;
 use App\Services\CompanyDomains;
 use App\Services\CreateCompany;
+use App\Services\WebSessionStarter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -101,7 +102,7 @@ class CompanyController extends Controller
         $configuredDomains = $domains->parse($data['email_domains'] ?? null);
         $domains->assertAvailable($configuredDomains, $company->id);
         if ($data['currency'] !== $company->currency && $company->opportunities()->exists()) {
-            throw ValidationException::withMessages(['currency' => 'No podés cambiar la moneda mientras existan oportunidades.']);
+            throw ValidationException::withMessages(['currency' => __('No podés cambiar la moneda mientras existan oportunidades.')]);
         }
         $company->update(collect($data)->except('email_domains')->all());
         CompanySetting::updateOrCreate(['company_id' => $company->id], ['email_domains' => $configuredDomains]);
@@ -110,10 +111,13 @@ class CompanyController extends Controller
         return redirect()->route('companies.show', $company)->with('status', __('Empresa actualizada.'));
     }
 
-    public function status(Request $request, Company $company, Audit $audit): RedirectResponse
+    public function status(Request $request, Company $company, Audit $audit, WebSessionStarter $sessions): RedirectResponse
     {
         $data = $request->validate(['is_active' => ['required', Rule::in(['0', '1'])]]);
         $company->update(['is_active' => $data['is_active'] === '1']);
+        if (! $company->is_active) {
+            $sessions->revokeForUsers($company->users()->pluck('id')->all(), 'company_suspended');
+        }
         $audit->record($company->is_active ? 'company.activated' : 'company.suspended', $company, $company->id);
 
         return redirect()->route('companies.show', $company)->with('status', $company->is_active ? __('Empresa activada.') : __('Empresa suspendida. Sus usuarios no podrán ingresar.'));

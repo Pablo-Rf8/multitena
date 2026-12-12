@@ -2,9 +2,19 @@
     const form = document.querySelector('[data-branding-form]');
     if (!form) return;
 
+    const previewCard = form.querySelector('[data-branding-preview]');
+    const colorMap = {
+        theme_primary: '--brand-primary',
+        theme_secondary: '--brand-secondary',
+        theme_accent: '--brand-accent',
+    };
     form.querySelectorAll('input[type="color"]').forEach((input) => {
         const value = input.closest('label')?.querySelector('[data-color-value]');
-        input.addEventListener('input', () => { if (value) value.textContent = input.value; });
+        input.addEventListener('input', () => {
+            if (value) value.textContent = input.value;
+            const cssVar = colorMap[input.name];
+            if (previewCard && cssVar) previewCard.style.setProperty(cssVar, input.value);
+        });
     });
 
     const file = form.querySelector('input[name="logo"]');

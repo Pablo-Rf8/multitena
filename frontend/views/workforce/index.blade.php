@@ -23,7 +23,7 @@
                 </div>
                 <p class="muted">{{ $employee->category?->name ?? __('Sin categoría') }}</p>
                 <div class="actions">
-                    <a class="button button-ghost button-sm" href="{{ route('workforce.employees.edit', $employee) }}">{{ __('Editar') }}</a>
+                    <a class="button button-icon" href="{{ route('workforce.employees.edit', $employee) }}" aria-label="{{ __('Editar') }}: {{ $employee->name }}" title="{{ __('Editar') }}"><svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg></a>
                     @if($employee->approval_status === 'pending')
                         <details class="inline-disclosure">
                             <summary>{{ __('Revisar solicitud') }}</summary>
@@ -46,7 +46,7 @@
             <p class="empty-state">{{ __('Todavía no hay empleados. Registrá el primero para comenzar.') }}</p>
         @endforelse
     </div>
-    {{ $employees->links() }}
+    {{ $employees->links('pagination.simple') }}
 </section>
 
 @endsection

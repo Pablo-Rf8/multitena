@@ -18,7 +18,7 @@ class ShareLimits
             'duration_unit' => ['nullable', 'required_with:duration_value', Rule::in(['hours', 'days', 'weeks', 'months'])],
         ], $extra));
         if (empty($data['max_accesses']) && empty($data['duration_value'])) {
-            throw ValidationException::withMessages(['max_accesses' => 'Indicá un máximo de accesos, una duración o ambos.']);
+            throw ValidationException::withMessages(['max_accesses' => __('Indicá un máximo de accesos, una duración o ambos.')]);
         }
 
         return $data;

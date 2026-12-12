@@ -19,7 +19,7 @@ class MobileAuthController extends Controller
             'device_name' => ['required', 'string', 'max:100'],
         ]);
         $company = $domains->findActive($data['company_code'] ?? $data['email']);
-        $user = User::where('email', strtolower($data['email']))->first();
+        $user = User::where('email', strtolower(trim($data['email'])))->first();
         if (! $company || ! $user || ! Hash::check($data['password'], $user->password) || $user->company_id !== $company->id || ! $user->is_active || ! $user->branch?->is_active || $user->branch?->company_id !== $user->company_id || ($user->role === 'employee' && $user->approval_status !== 'approved')) {
             return response()->json(['message' => 'Credenciales o acceso inválidos.'], 401);
         }
@@ -40,7 +40,8 @@ class MobileAuthController extends Controller
             if ($device->wasRecentlyCreated) {
                 AccessNotice::admins($user->company_id, 'device_pending', $device->id, 'Dispositivo pendiente de aprobación');
             }
-            return response()->json(['message' => 'Dispositivo pendiente de aprobación.'], 403);
+            $message = $device->status === 'revoked' ? __('Dispositivo revocado.') : __('Dispositivo pendiente de aprobación.');
+            return response()->json(['message' => $message], 403);
         }
         $expires = now()->addHours($settings->token_lifetime_hours);
         $token = $user->createToken('mobile:'.$user->company_id.':'.$device->id, ['mobile'], $expires);
@@ -49,6 +50,7 @@ class MobileAuthController extends Controller
             'token_id' => $token->accessToken->id, 'channel' => 'mobile', 'auth_method' => 'password', 'started_at' => now(), 'last_seen_at' => now(), 'expires_at' => $expires,
         ]);
         $device->update(['last_seen_at' => now()]);
+        $user->forceFill(['last_login_at' => now()])->save();
         return response()->json(['token' => $token->plainTextToken, 'token_type' => 'Bearer', 'expires_at' => $expires->toIso8601String(), 'user' => ['id' => $user->id, 'name' => $user->name, 'role' => $user->role, 'company_id' => $user->company_id]]);
     }
 

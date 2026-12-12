@@ -19,7 +19,7 @@
         <select id="contact-status" name="status">
             <option value="">{{ __('Todos los estados') }}</option>
             @foreach(['prospect' => 'Prospecto', 'qualified' => 'Calificado', 'customer' => 'Cliente', 'inactive' => 'Inactivo'] as $key => $label)
-                <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
+                <option value="{{ $key }}" @selected(request('status') === $key)>{{ __($label) }}</option>
             @endforeach
         </select>
         @if(auth()->user()->role === 'company_admin')
@@ -45,7 +45,7 @@
                         <tr>
                             <td><strong>{{ $contact->name }}</strong> @if($contact->is_demo)<span class="tag">DEMO</span>@endif</td>
                             <td>{{ $contact->organization ?: '—' }}</td>
-                            <td>{{ ['prospect'=>'Prospecto','qualified'=>'Calificado','customer'=>'Cliente','inactive'=>'Inactivo'][$contact->status] ?? $contact->status }}</td>
+                            <td>{{ __(['prospect'=>'Prospecto','qualified'=>'Calificado','customer'=>'Cliente','inactive'=>'Inactivo'][$contact->status] ?? $contact->status) }}</td>
                             <td>{{ $contact->branch->name }}</td>
                             <td>{{ $contact->email ?: '—' }}</td>
                             <td><a class="button button-ghost button-sm" href="{{ route('contacts.show', $contact) }}">{{ __('Ver ficha') }}</a></td>

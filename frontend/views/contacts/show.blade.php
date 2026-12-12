@@ -14,7 +14,7 @@
         @if(auth()->user()->role !== 'employee' || in_array('contacts.write', auth()->user()->category?->permissions ?? [], true))<a class="button button-ghost" href="{{ route('contacts.edit', $contact) }}">{{ __('Editar contacto') }}</a>@endif
     </div>
     <dl class="details">
-        <div><dt>{{ __('Estado') }}</dt><dd>{{ ['prospect'=>'Prospecto','qualified'=>'Calificado','customer'=>'Cliente','inactive'=>'Inactivo'][$contact->status] ?? $contact->status }}</dd></div>
+        <div><dt>{{ __('Estado') }}</dt><dd>{{ __(['prospect'=>'Prospecto','qualified'=>'Calificado','customer'=>'Cliente','inactive'=>'Inactivo'][$contact->status] ?? $contact->status) }}</dd></div>
         <div><dt>{{ __('Correo') }}</dt><dd>{{ $contact->email ?: __('Sin registrar') }}</dd></div>
         <div><dt>{{ __('Teléfono') }}</dt><dd>{{ $contact->phone ?: __('Sin registrar') }}</dd></div>
         <div><dt>{{ __('Origen') }}</dt><dd>{{ $contact->source ?: __('Sin registrar') }}</dd></div>
@@ -34,7 +34,7 @@
                     @foreach($contact->opportunities as $item)
                         <tr>
                             <td>{{ $item->title }} @if($item->is_demo)<span class="tag">DEMO</span>@endif</td>
-                            <td>{{ ['new'=>__('Nueva'),'qualified'=>'Calificada','proposal'=>'Propuesta','won'=>'Ganada','lost'=>'Perdida'][$item->stage] ?? $item->stage }}</td>
+                            <td>{{ ['new'=>__('Nueva'),'qualified'=>__('Calificada'),'proposal'=>__('Propuesta'),'won'=>__('Ganada'),'lost'=>__('Perdida')][$item->stage] ?? $item->stage }}</td>
                             <td>{{ number_format($item->amount_cents / 100, 2) }} {{ auth()->user()->company->currency }}</td>
                             <td>{{ $item->expected_close_on?->format('d/m/Y') ?? '—' }}</td>
             <td>@if(auth()->user()->role !== 'employee' || in_array('opportunities.write', auth()->user()->category?->permissions ?? [], true))<a class="button button-ghost button-sm" href="{{ route('opportunities.edit', $item) }}">{{ __('Editar') }}</a>@else<span class="muted">{{ __('Solo lectura') }}</span>@endif</td>

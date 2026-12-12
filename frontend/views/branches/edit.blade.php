@@ -6,7 +6,7 @@
 <section class="panel form-panel">
     <a class="back-link" href="{{ route('dashboard') }}">← {{ __('Volver al panel') }}</a>
     <p class="eyebrow">{{ __('Tu empresa') }}</p>
-    <h1>Editar {{ $branch->name }}</h1>
+    <h1>{{ __('Editar') }} {{ $branch->name }}</h1>
     <form method="post" action="{{ route('branches.update', $branch) }}" class="form-stack">
         @csrf @method('PUT')
         <label for="name">{{ __('Nombre') }}</label>

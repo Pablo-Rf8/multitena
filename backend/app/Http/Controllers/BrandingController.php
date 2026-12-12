@@ -28,6 +28,7 @@ class BrandingController extends Controller
         if (($data['logo_mode'] ?? null) === 'demo' && ! in_array($company->slug, ['pepsi-demo', 'coca-cola-demo'], true)) {
             return back()->withErrors(['logo_mode' => __('Esta empresa no tiene logotipo DEMO.')]);
         }
+        $previousLogo = $company->logo_path;
         if ($request->hasFile('logo')) {
             $path = $request->file('logo')->store('company-logos', 'local');
             $data['logo_path'] = $path;
@@ -35,6 +36,9 @@ class BrandingController extends Controller
         }
         unset($data['logo']);
         $company->update($data);
+        if (isset($data['logo_path']) && $previousLogo && $previousLogo !== $data['logo_path'] && Storage::disk('local')->exists($previousLogo)) {
+            Storage::disk('local')->delete($previousLogo);
+        }
 
         return back()->with('status', __('Identidad visual actualizada.'));
     }

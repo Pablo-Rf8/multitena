@@ -14,16 +14,16 @@
     </div>
     <div class="stats">
         @foreach(['new'=>'Nuevas','qualified'=>'Calificadas','proposal'=>'Propuestas','won'=>'Ganadas','lost'=>'Perdidas'] as $key => $label)
-            <div class="stat"><strong>{{ $totals[$key]->total ?? 0 }}</strong><span>{{ $label }}</span></div>
+            <div class="stat"><strong>{{ $totals[$key]->total ?? 0 }}</strong><span>{{ __($label) }}</span></div>
         @endforeach
     </div>
     <form method="get" action="{{ route('opportunities.index') }}" class="filter-bar">
         <label class="sr-only" for="opportunity-search">{{ __('Buscar') }}</label>
-        <input id="opportunity-search" name="q" type="search" value="{{ request('q') }}" placeholder="Buscar oportunidad">
+        <input id="opportunity-search" name="q" type="search" value="{{ request('q') }}" placeholder="{{ __('Buscar oportunidad') }}">
         <label class="sr-only" for="opportunity-stage">{{ __('Etapa') }}</label>
         <select id="opportunity-stage" name="stage">
             <option value="">{{ __('Todas las etapas') }}</option>
-            @foreach(['new'=>__('Nueva'),'qualified'=>'Calificada','proposal'=>'Propuesta','won'=>'Ganada','lost'=>'Perdida'] as $key => $label)
+            @foreach(['new'=>__('Nueva'),'qualified'=>__('Calificada'),'proposal'=>__('Propuesta'),'won'=>__('Ganada'),'lost'=>__('Perdida')] as $key => $label)
                 <option value="{{ $key }}" @selected(request('stage') === $key)>{{ $label }}</option>
             @endforeach
         </select>
@@ -51,7 +51,7 @@
                             <td><strong>{{ $item->title }}</strong> @if($item->is_demo)<span class="tag">DEMO</span>@endif</td>
             <td>@if(auth()->user()->role !== 'employee' || in_array('contacts.read', auth()->user()->category?->permissions ?? [], true))<a href="{{ route('contacts.show', $item->contact) }}">{{ $item->contact->name }}</a>@else{{ $item->contact->name }}@endif</td>
                             <td>{{ $item->branch->name }}</td>
-                            <td>{{ ['new'=>__('Nueva'),'qualified'=>'Calificada','proposal'=>'Propuesta','won'=>'Ganada','lost'=>'Perdida'][$item->stage] ?? $item->stage }}</td>
+                            <td>{{ ['new'=>__('Nueva'),'qualified'=>__('Calificada'),'proposal'=>__('Propuesta'),'won'=>__('Ganada'),'lost'=>__('Perdida')][$item->stage] ?? $item->stage }}</td>
                             <td>{{ number_format($item->amount_cents / 100, 2) }} {{ auth()->user()->company->currency }}</td>
                             <td>{{ $item->expected_close_on?->format('d/m/Y') ?? '—' }}</td>
             <td>@if(auth()->user()->role !== 'employee' || in_array('opportunities.write', auth()->user()->category?->permissions ?? [], true))<a class="button button-ghost button-sm" href="{{ route('opportunities.edit', $item) }}">{{ __('Editar') }}</a>@else<span class="muted">{{ __('Solo lectura') }}</span>@endif</td>

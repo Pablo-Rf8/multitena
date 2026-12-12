@@ -85,7 +85,7 @@ class CredentialTemplateController extends Controller
         });
         $audit->record('credential_template.created', $template, $template->company_id);
 
-        return redirect()->route('credential-templates.index')->with('status', 'Plantilla creada.');
+        return redirect()->route('credential-templates.index')->with('status', __('Plantilla creada.'));
     }
 
     public function edit(CredentialTemplate $template): View
@@ -105,19 +105,19 @@ class CredentialTemplateController extends Controller
         });
         $audit->record('credential_template.updated', $template, $template->company_id);
 
-        return redirect()->route('credential-templates.index')->with('status', 'Plantilla actualizada.');
+        return redirect()->route('credential-templates.index')->with('status', __('Plantilla actualizada.'));
     }
 
     public function destroy(CredentialTemplate $template, Audit $audit): RedirectResponse
     {
         Gate::authorize('delete', $template);
         if ($template->credentials()->exists()) {
-            throw ValidationException::withMessages(['template' => 'La plantilla está en uso. Eliminá primero sus credenciales.']);
+            throw ValidationException::withMessages(['template' => __('La plantilla está en uso. Eliminá primero sus credenciales.')]);
         }
         $audit->record('credential_template.deleted', $template, $template->company_id);
         $template->delete();
 
-        return redirect()->route('credential-templates.index')->with('status', 'Plantilla eliminada.');
+        return redirect()->route('credential-templates.index')->with('status', __('Plantilla eliminada.'));
     }
 
     public function share(Request $request, CredentialTemplate $template, Audit $audit, ShareLimits $limits): RedirectResponse
@@ -128,7 +128,7 @@ class CredentialTemplateController extends Controller
             ->where('is_active', true)->where('approval_status', 'approved')->findOrFail($data['user_id']);
         $share = DB::transaction(function () use ($template, $user, $request, $data, $limits) {
             if ($template->shares()->where('user_id', $user->id)->available()->exists()) {
-                throw ValidationException::withMessages(['user_id' => 'Este usuario ya tiene acceso activo a la plantilla.']);
+                throw ValidationException::withMessages(['user_id' => __('Este usuario ya tiene acceso activo a la plantilla.')]);
             }
 
             return $template->shares()->create([
@@ -141,7 +141,7 @@ class CredentialTemplateController extends Controller
         }, 3);
         $audit->record('credential_template.shared', $template, $template->company_id, ['share_id' => $share->id, 'user_id' => $user->id]);
 
-        return back()->with('status', 'Plantilla compartida.');
+        return back()->with('status', __('Plantilla compartida.'));
     }
 
     public function revokeShare(CredentialTemplate $template, CredentialTemplateShare $share, Audit $audit): RedirectResponse
@@ -153,7 +153,7 @@ class CredentialTemplateController extends Controller
             $audit->record('credential_template.share_revoked', $template, $template->company_id, ['share_id' => $share->id]);
         }
 
-        return back()->with('status', 'Acceso revocado.');
+        return back()->with('status', __('Acceso revocado.'));
     }
 
     private function validated(Request $request): array
