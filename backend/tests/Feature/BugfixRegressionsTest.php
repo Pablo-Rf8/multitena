@@ -231,7 +231,7 @@ class BugfixRegressionsTest extends TestCase
     public function test_demo_preview_blocks_profile_edit_and_csv_import_accepts_utf8_bom(): void
     {
         $super = User::create(['name' => 'Super', 'email' => 'super@multitena.test', 'password' => 'correct-horse-battery', 'role' => 'super_admin']);
-        $demo = app(CreateCompany::class)->handle('Pepsi (DEMO)', 'admin@pepsi-demo.test', 'correct-horse-battery', true);
+        $demo = app(CreateCompany::class)->handle('Pepsi (DEMO)', 'admin@pepsi.test', 'correct-horse-battery', true);
         $demoAdmin = $demo->users()->firstOrFail();
 
         $this->actingAs($super)->post(route('demo.switch', $demo))->assertRedirect(route('dashboard'));

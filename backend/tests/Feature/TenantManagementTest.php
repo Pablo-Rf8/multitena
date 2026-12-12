@@ -116,7 +116,10 @@ class TenantManagementTest extends TestCase
         $this->assertDatabaseCount('branches', 5);
         $this->assertDatabaseCount('users', 4);
         $this->assertTrue(Company::where('slug', 'pepsi-demo')->firstOrFail()->is_demo);
-        $this->assertFalse(\App\Models\User::whereIn('email', ['admin@pepsi-demo.test', 'admin@coca-cola-demo.test'])->exists());
+        $this->assertMatchesRegularExpression('/^admin-[a-f0-9]{12}@pepsi-demo\.test$/',
+            Company::where('slug', 'pepsi-demo')->firstOrFail()->users()->where('role', 'company_admin')->firstOrFail()->email);
+        $this->assertMatchesRegularExpression('/^admin-[a-f0-9]{12}@coca-cola-demo\.test$/',
+            Company::where('slug', 'coca-cola-demo')->firstOrFail()->users()->where('role', 'company_admin')->firstOrFail()->email);
 
         $this->artisan('app:seed-demo')->assertSuccessful();
         $this->assertDatabaseCount('companies', 2);
