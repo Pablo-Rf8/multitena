@@ -99,7 +99,7 @@ La primera ejecución genera una clave de aplicación dentro del volumen y aplic
 
 ## Datos DEMO
 
-`php artisan app:seed-demo` (o `docker compose exec app php artisan app:seed-demo`) crea dos empresas **DEMO**, sus sucursales y usuarios, más cuatro contactos y cuatro oportunidades de ejemplo. Los correos de prueba usan `.test` y los registros muestran la etiqueta `DEMO`. El comando imprime contraseñas aleatorias solo al crear cada usuario; guardalas. Si lo ejecutás otra vez, no duplica ni reemplaza registros. Solo funciona en `local` o `testing`.
+`php artisan app:seed-demo` (o `docker compose exec app php artisan app:seed-demo`) crea dos empresas **DEMO**, sus sucursales y usuarios, más cuatro contactos y cuatro oportunidades de ejemplo. Los correos de prueba se generan aleatoriamente con dominios `.test`; el comando muestra esas direcciones y contraseñas solo cuando crea cada usuario. Guardalas fuera del repositorio. Si lo ejecutás otra vez, no duplica ni reemplaza registros. Solo funciona en `local` o `testing`.
 
 ## Correo y recuperación de acceso
 

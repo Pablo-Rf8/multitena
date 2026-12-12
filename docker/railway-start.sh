@@ -5,6 +5,10 @@ data_dir=/app/bd
 key_file="$data_dir/app-key"
 if [ -z "${APP_KEY:-}" ]; then
     if [ ! -s "$key_file" ]; then
+        if [ -s "$data_dir/database.sqlite" ]; then
+            echo 'Falta APP_KEY para una base de datos existente; se detiene el arranque para proteger los datos cifrados.' >&2
+            exit 1
+        fi
         umask 077
         php -r 'echo "base64:", base64_encode(random_bytes(32));' > "$key_file"
     fi

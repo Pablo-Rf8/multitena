@@ -116,6 +116,7 @@ class TenantManagementTest extends TestCase
         $this->assertDatabaseCount('branches', 5);
         $this->assertDatabaseCount('users', 4);
         $this->assertTrue(Company::where('slug', 'pepsi-demo')->firstOrFail()->is_demo);
+        $this->assertFalse(\App\Models\User::whereIn('email', ['admin@pepsi-demo.test', 'admin@coca-cola-demo.test'])->exists());
 
         $this->artisan('app:seed-demo')->assertSuccessful();
         $this->assertDatabaseCount('companies', 2);

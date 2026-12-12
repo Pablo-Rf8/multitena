@@ -22,9 +22,10 @@ class SeedDemoData extends Command
             return self::FAILURE;
         }
 
+        $suffix = bin2hex(random_bytes(6));
         $examples = [
-            ['Pepsi (DEMO)', 'admin@pepsi-demo.test', ['Norte', 'Sur']],
-            ['Coca-Cola (DEMO)', 'admin@coca-cola-demo.test', ['Oeste']],
+            ['Pepsi (DEMO)', 'admin-'.$suffix.'@pepsi-demo.test', ['Norte', 'Sur']],
+            ['Coca-Cola (DEMO)', 'admin-'.$suffix.'@coca-cola-demo.test', ['Oeste']],
         ];
 
         foreach ($examples as [$name, $email, $extraBranches]) {
@@ -37,7 +38,7 @@ class SeedDemoData extends Command
             $password = bin2hex(random_bytes(12));
             $branchAdminPassword = $name === 'Pepsi (DEMO)' ? bin2hex(random_bytes(12)) : null;
 
-            DB::transaction(function () use ($creator, $name, $email, $password, $extraBranches, $branchAdminPassword) {
+            DB::transaction(function () use ($creator, $name, $email, $password, $extraBranches, $branchAdminPassword, $suffix) {
                 $company = $creator->handle($name, $email, $password, true);
                 $company->update($company->slug === 'pepsi-demo'
                     ? ['theme_primary' => '#0754a6', 'theme_secondary' => '#102d5a', 'theme_accent' => '#d22739', 'logo_mode' => 'demo']
@@ -47,7 +48,7 @@ class SeedDemoData extends Command
                     if ($branchName === 'Norte' && $branchAdminPassword) {
                         $company->users()->create([
                             'name' => 'Administrador Norte (DEMO)',
-                            'email' => 'norte@pepsi-demo.test',
+                            'email' => 'norte-'.$suffix.'@pepsi-demo.test',
                             'password' => $branchAdminPassword,
                             'role' => 'branch_admin',
                             'branch_id' => $branch->id,
@@ -59,7 +60,7 @@ class SeedDemoData extends Command
             $this->info($name.' creado.');
             $this->line('  '.$email.' | clave: '.$password);
             if ($branchAdminPassword) {
-                $this->line('  norte@pepsi-demo.test | clave: '.$branchAdminPassword);
+                $this->line('  norte-'.$suffix.'@pepsi-demo.test | clave: '.$branchAdminPassword);
             }
         }
 
@@ -72,16 +73,17 @@ class SeedDemoData extends Command
 
     private function seedCrm(Company $company): void
     {
-        if ($company->slug === 'pepsi-demo' && ! $company->users()->where('email', 'demo.crm@pepsi-demo.test')->exists()) {
+        if ($company->slug === 'pepsi-demo' && ! $company->users()->where('name', 'Administrador CRM (DEMO)')->exists()) {
             $password = bin2hex(random_bytes(12));
+            $email = 'crm-'.bin2hex(random_bytes(6)).'@pepsi-demo.test';
             $company->users()->create([
                 'name' => 'Administrador CRM (DEMO)',
-                'email' => 'demo.crm@pepsi-demo.test',
+                'email' => $email,
                 'password' => $password,
                 'role' => 'company_admin',
                 'branch_id' => $company->branches()->where('is_central', true)->firstOrFail()->id,
             ]);
-            $this->line('  demo.crm@pepsi-demo.test | clave: '.$password);
+            $this->line('  '.$email.' | clave: '.$password);
         }
 
         $examples = $company->slug === 'pepsi-demo'
